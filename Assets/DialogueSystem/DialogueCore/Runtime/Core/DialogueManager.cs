@@ -25,9 +25,12 @@ namespace Runtime.Dialogue.Logic
         private static DialogueManager instance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static bool hasLoggedNullTextResolver = false;
+
         private static void ResetStatics()
         {
             instance = null;
+            hasLoggedNullTextResolver = false;
         }
 
         public static DialogueManager Instance
@@ -291,16 +294,6 @@ namespace Runtime.Dialogue.Logic
             string speakerID = currentNode.speakerName;
             string rawText = currentNode.dialogueText;
 
-            // ローカライズリゾルバーが未設定の場合、シーン内の LocalizationManager から自動取得を試みる
-            if (TextResolver == null)
-            {
-                var locMgr = UnityEngine.Object.FindFirstObjectByType<Runtime.Dialogue.Plugins.Localization.DialogueLocalizationManager>();
-                if (locMgr != null)
-                {
-                    TextResolver = locMgr.TextResolver;
-                }
-            }
-
             // ローカライズリゾルバーが登録されていればテキスト・話者を解決
             if (TextResolver != null)
             {
@@ -309,9 +302,10 @@ namespace Runtime.Dialogue.Logic
                 speakerID = TextResolver.ResolveSpeaker(speakerID);
                 Debug.Log($"[DialogueManager] ローカライズ解決: Node={currentNode.nodeID}, 元文='{orig}' -> 解決後='{rawText}'");
             }
-            else
+            else if (!hasLoggedNullTextResolver)
             {
-                Debug.LogWarning("[DialogueManager] TextResolver が null のためデフォルトテキストを使用します。");
+                hasLoggedNullTextResolver = true;
+                Debug.Log("[DialogueManager] ローカライズ機能 (TextResolver) は未設定のため、会話データの元テキストをそのまま表示します。（多言語対応を行わない場合は正常な動作です）");
             }
 
             string cleanText;

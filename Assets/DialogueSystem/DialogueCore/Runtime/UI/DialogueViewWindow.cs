@@ -114,6 +114,20 @@ namespace Runtime.Dialogue
             ApplySpeakerFont(currentSpeakerID);
         }
 
+        public static event Action<DialogueViewWindow> OnAnyViewInitialized;
+        public static event Action<DialogueViewWindow> OnAnyTypingForceCompleted;
+        public static Func<string, string> SpeakerFontStyleResolver;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            OnAnyViewInitialized = null;
+            OnAnyTypingForceCompleted = null;
+            SpeakerFontStyleResolver = null;
+        }
+
+        public TMP_Text BodyText => bodyText;
+
         /// <summary>
         /// 現在の話者の CharacterProfile に基づいてフォントを適用します。
         /// 永続フラグが立っていない限り、各セリフの開始時に自動呼び出しされます。
@@ -124,13 +138,12 @@ namespace Runtime.Dialogue
             if (isFontPersistent) return;
 
             string style = "default";
-            var portraitHandler = UnityEngine.Object.FindAnyObjectByType<Runtime.Dialogue.Plugins.Portraits.StandardUIPortraitHandler>();
-            if (portraitHandler != null && !string.IsNullOrEmpty(speakerID))
+            if (!string.IsNullOrEmpty(speakerID) && SpeakerFontStyleResolver != null)
             {
-                var profile = portraitHandler.FindProfile(speakerID);
-                if (profile != null && !string.IsNullOrEmpty(profile.defaultFontStyle))
+                string resolved = SpeakerFontStyleResolver.Invoke(speakerID);
+                if (!string.IsNullOrEmpty(resolved))
                 {
-                    style = profile.defaultFontStyle;
+                    style = resolved;
                 }
             }
 
@@ -148,6 +161,8 @@ namespace Runtime.Dialogue
 
             var bgImage = windowRoot != null ? windowRoot.GetComponent<UnityEngine.UI.Image>() : null;
             if (bgImage != null) bgImage.enabled = true;
+
+            OnAnyViewInitialized?.Invoke(this);
         }
 
         public void CloseView()
@@ -185,10 +200,10 @@ namespace Runtime.Dialogue
             DisplaySentence(speakerID, cleanText, new List<DialogueCommand>(), onTypingComplete);
         }
 
-        private IEnumerator TypeTextRoutine()
+        private IEnumerator TypeTextRoutine(int startIndex = 0)
         {
             bodyText.text = currentFullText;
-            bodyText.maxVisibleCharacters = 0;
+            bodyText.maxVisibleCharacters = startIndex;
             bodyText.ForceMeshUpdate();
 
             typewriterAudio?.ResetCounter();
@@ -202,27 +217,28 @@ namespace Runtime.Dialogue
             }
 
             int totalVisibleChars = bodyText.textInfo.characterCount;
-            int currentVisibleIndex = 0;
+            int currentVisibleIndex = startIndex;
 
             while (currentVisibleIndex < totalVisibleChars)
             {
-                int pendingCommands = 0;
                 if (currentCommands != null)
                 {
                     foreach (var cmd in currentCommands)
                     {
                         if (cmd != null && !cmd.IsExecuted && cmd.CharacterIndex == currentVisibleIndex)
                         {
-                            pendingCommands++;
                             if (DialogueEventDispatcher.Instance != null)
-                                DialogueEventDispatcher.Instance.ExecuteCommand(cmd, () => pendingCommands--);
-                            else
-                                pendingCommands--;
+                            {
+                                bool isDone = false;
+                                DialogueEventDispatcher.Instance.ExecuteCommand(cmd, () => isDone = true);
+                                if (!isDone)
+                                {
+                                    yield return new WaitUntil(() => isDone);
+                                }
+                            }
                         }
                     }
                 }
-
-                if (pendingCommands > 0) yield return new WaitUntil(() => pendingCommands <= 0);
 
                 currentVisibleIndex++;
                 bodyText.maxVisibleCharacters = currentVisibleIndex;
@@ -248,7 +264,89 @@ namespace Runtime.Dialogue
             if (bodyText != null) bodyText.maxVisibleCharacters = 99999;
 
             ExecuteRemainingCommands(true);
+            OnAnyTypingForceCompleted?.Invoke(this);
             onCompleteCallback?.Invoke();
+        }
+
+        /// <summary>
+        /// 別の DialogueViewWindow から現在表示中のセリフ・話者名・タイピング進捗をシームレスに引き継ぎます。
+        /// Prefab丸ごと交換時の文字欠落やコルーチン二重発火を防止し、タイピング中であれば新ウィンドウでスムーズに継続します。
+        /// </summary>
+        public void TransferStateFrom(DialogueViewWindow source, bool resumeTyping = true)
+        {
+            if (source == null) return;
+
+            // ウィンドウ・テキスト表示コンポーネントを確実にアクティブ化（AwakeでのCloseViewを解除）
+            if (windowRoot != null) windowRoot.SetActive(true);
+            if (bodyText != null) bodyText.enabled = true;
+            if (nameText != null) nameText.enabled = true;
+
+            var bgImage = windowRoot != null ? windowRoot.GetComponent<UnityEngine.UI.Image>() : null;
+            if (bgImage != null) bgImage.enabled = true;
+
+            currentSpeakerID = source.currentSpeakerID;
+            currentFullText = source.currentFullText;
+            currentCommands = source.currentCommands;
+            onCompleteCallback = source.onCompleteCallback;
+
+            // フォントの適用
+            if (fontDatabase == null && source.fontDatabase != null)
+            {
+                SetFontDatabase(source.fontDatabase);
+            }
+            ApplySpeakerFont(currentSpeakerID);
+
+            if (nameText != null)
+            {
+                nameText.text = source.nameText != null && !string.IsNullOrEmpty(source.nameText.text)
+                    ? source.nameText.text
+                    : (currentSpeakerID ?? "");
+                nameText.enabled = !string.IsNullOrEmpty(nameText.text);
+            }
+
+            bool wasTyping = source.IsTyping;
+            int currentChars = source.bodyText != null ? source.bodyText.maxVisibleCharacters : 0;
+
+            // 元ウィンドウのタイピング中コルーチンを停止
+            source.StopAllCoroutines();
+
+            // 既に到達・実行されたコマンドを確実にIsExecuted=trueにして新ウィンドウでの重複実行を防止
+            // ※ currentChars と同じ位置のコマンドは「まだ実行中 or これから実行」なので除外する（< で比較）
+            if (currentCommands != null)
+            {
+                foreach (var cmd in currentCommands)
+                {
+                    if (cmd != null && cmd.CharacterIndex < currentChars)
+                    {
+                        cmd.IsExecuted = true;
+                    }
+                }
+            }
+
+            if (bodyText != null)
+            {
+                bodyText.text = currentFullText ?? "";
+                bodyText.ForceMeshUpdate();
+
+                if (typingCoroutine != null)
+                {
+                    StopCoroutine(typingCoroutine);
+                    typingCoroutine = null;
+                }
+
+                if (resumeTyping && wasTyping && !string.IsNullOrEmpty(currentFullText))
+                {
+                    // タイピングを中断位置から継続
+                    typingCoroutine = StartCoroutine(TypeTextRoutine(currentChars));
+                }
+                else
+                {
+                    // タイピング完了状態（全文字表示）
+                    bodyText.maxVisibleCharacters = 99999;
+                    bodyText.ForceMeshUpdate();
+                    onCompleteCallback?.Invoke();
+                }
+            }
         }
 
         private void ExecuteRemainingCommands(bool forceComplete)
