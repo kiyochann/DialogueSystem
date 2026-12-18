@@ -1,3 +1,4 @@
+#if DIALOGUE_ADDRESSABLES
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -160,3 +161,4 @@ namespace Runtime.Dialogue.Plugins.Localization
         }
     }
 }
+#endif

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+#if DIALOGUE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+#endif
 
 namespace Runtime.Dialogue.Core
 {
@@ -58,11 +60,13 @@ namespace Runtime.Dialogue.Core
         // ロード済みコンテナのキャッシュ (Address -> Container)
         private readonly Dictionary<string, DialogueContainer> loadedContainers = new Dictionary<string, DialogueContainer>(StringComparer.OrdinalIgnoreCase);
 
+#if DIALOGUE_ADDRESSABLES
         // Addressables ハンドル (Address -> Handle)
         private readonly Dictionary<string, AsyncOperationHandle<DialogueContainer>> loadedHandles = new Dictionary<string, AsyncOperationHandle<DialogueContainer>>(StringComparer.OrdinalIgnoreCase);
 
         // ラベルによるグループハンドル (Label -> Handle)
         private readonly Dictionary<string, AsyncOperationHandle<IList<DialogueContainer>>> labelHandles = new Dictionary<string, AsyncOperationHandle<IList<DialogueContainer>>>(StringComparer.OrdinalIgnoreCase);
+#endif
 
         /// <summary>
         /// コンテナのロード状態が変化した時に通知されるイベント (address, isLoaded)
@@ -122,6 +126,7 @@ namespace Runtime.Dialogue.Core
                 return cached;
             }
 
+#if DIALOGUE_ADDRESSABLES
             try
             {
                 var handle = Addressables.LoadAssetAsync<DialogueContainer>(address);
@@ -146,6 +151,11 @@ namespace Runtime.Dialogue.Core
                 Debug.LogError($"[DialogueContainerManager] コンテナロード失敗 ({address}): {ex.Message}");
                 return null;
             }
+#else
+            await Task.CompletedTask;
+            Debug.LogWarning($"[DialogueContainerManager] Addressables が未導入のため '{address}' を非同期ロードできません。");
+            return null;
+#endif
         }
 
         // --- 🏷️ ラベル（グループ）による一括ロード・アンロード機能 ---
@@ -157,6 +167,7 @@ namespace Runtime.Dialogue.Core
         {
             if (string.IsNullOrEmpty(label)) return null;
 
+#if DIALOGUE_ADDRESSABLES
             try
             {
                 // すでにラベルロード済みならそのリストを返す
@@ -186,6 +197,11 @@ namespace Runtime.Dialogue.Core
                 Debug.LogError($"[DialogueContainerManager] ラベル [{label}] の一括ロード失敗: {ex.Message}");
                 return null;
             }
+#else
+            await Task.CompletedTask;
+            Debug.LogWarning($"[DialogueContainerManager] Addressables が未導入のためラベル '{label}' をロードできません。");
+            return null;
+#endif
         }
 
         /// <summary>
@@ -195,6 +211,7 @@ namespace Runtime.Dialogue.Core
         {
             if (string.IsNullOrEmpty(label)) return;
 
+#if DIALOGUE_ADDRESSABLES
             if (labelHandles.TryGetValue(label, out var handle))
             {
                 if (handle.IsValid())
@@ -215,6 +232,7 @@ namespace Runtime.Dialogue.Core
                 labelHandles.Remove(label);
                 Debug.Log($"<color=orange>[DialogueContainerManager]</color> ラベル <b>[{label}]</b> のコンテナを一括アンロード（メモリ解放）しました。");
             }
+#endif
         }
 
         /// <summary>
@@ -236,6 +254,7 @@ namespace Runtime.Dialogue.Core
 
             bool wasLoaded = false;
 
+#if DIALOGUE_ADDRESSABLES
             if (loadedHandles.TryGetValue(address, out var handle))
             {
                 if (handle.IsValid())
@@ -245,6 +264,7 @@ namespace Runtime.Dialogue.Core
                 loadedHandles.Remove(address);
                 wasLoaded = true;
             }
+#endif
 
             if (loadedContainers.Remove(address))
             {
@@ -263,11 +283,13 @@ namespace Runtime.Dialogue.Core
         /// </summary>
         public void UnloadAll()
         {
+#if DIALOGUE_ADDRESSABLES
             foreach (var kvp in labelHandles)
             {
                 if (kvp.Value.IsValid()) Addressables.Release(kvp.Value);
             }
             labelHandles.Clear();
+#endif
 
             var keys = new List<string>(loadedContainers.Keys);
             foreach (var k in keys)

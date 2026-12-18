@@ -24,9 +24,9 @@ namespace Runtime.Dialogue.Logic
 
         private static DialogueManager instance;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static bool hasLoggedNullTextResolver = false;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             instance = null;

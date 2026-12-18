@@ -1,3 +1,4 @@
+#if DIALOGUE_URP
 using Runtime.Dialogue.Core;
 using System;
 using System.Collections;
@@ -110,3 +111,4 @@ namespace Runtime.Dialogue.Commands
         }
     }
 }
+#endif

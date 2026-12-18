@@ -1,3 +1,4 @@
+#if DIALOGUE_INPUT_SYSTEM
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
@@ -106,3 +107,4 @@ namespace Runtime.Dialogue
         }
     }
 }
+#endif

@@ -12,7 +12,13 @@ namespace DialogueSystem.Editor
     /// </summary>
     public static class EffectTestContainerCreator
     {
-        private const string SavePath = "Assets/DialogueSystem/Data/DialogueContainer/EffectCommandTest.asset";
+        private static string GetPackageRoot()
+        {
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(EffectTestContainerCreator).Assembly);
+            return info != null ? info.assetPath : "Assets/DialogueSystem";
+        }
+
+        private static string SavePath => $"{GetPackageRoot()}/Data/DialogueContainer/EffectCommandTest.asset";
 
         [MenuItem("Dialogue/Create Effect Test Container")]
         public static void CreateEffectTestContainer()

@@ -29,7 +29,13 @@ namespace Runtime.Dialogue.Plugins.Localization.Editor
         private string targetLanguageCode = "en";
         private string targetLanguageDisplayName = "English";
         private DialogueTextTable targetTextTable;
-        private string targetTableSavePath = "Assets/DialogueSystem/Data/DialogueText_EN.asset";
+        private static string GetPackageRoot()
+        {
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(DialogueLocalizationWindow).Assembly);
+            return info != null ? info.assetPath : "Assets/DialogueSystem";
+        }
+
+        private string targetTableSavePath;
 
         [MenuItem("Tools/Dialogue/Localization Manager", false, 100)]
         public static void OpenWindow()
@@ -37,6 +43,14 @@ namespace Runtime.Dialogue.Plugins.Localization.Editor
             var window = GetWindow<DialogueLocalizationWindow>("Localization Manager");
             window.minSize = new Vector2(480, 520);
             window.Show();
+        }
+
+        private void OnEnable()
+        {
+            if (string.IsNullOrEmpty(targetTableSavePath))
+            {
+                targetTableSavePath = $"{GetPackageRoot()}/Data/DialogueText_EN.asset";
+            }
         }
 
         private void OnInspectorUpdate()

@@ -7,7 +7,7 @@ using UnityEditor;
 using Runtime.Dialogue.Core;
 using Runtime.Dialogue.Logic;
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR && DIALOGUE_ADDRESSABLES
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 #endif
@@ -65,7 +65,9 @@ namespace Runtime.Dialogue.Editor
             containerItems.Clear();
 
             string[] guids = AssetDatabase.FindAssets("t:DialogueContainer");
+#if DIALOGUE_ADDRESSABLES
             var settings = AddressableAssetSettingsDefaultObject.Settings;
+#endif
 
             foreach (var guid in guids)
             {
@@ -77,6 +79,7 @@ namespace Runtime.Dialogue.Editor
                 bool isAddr = false;
                 var labels = new List<string>();
 
+#if DIALOGUE_ADDRESSABLES
                 if (settings != null)
                 {
                     var entry = settings.FindAssetEntry(guid);
@@ -87,6 +90,7 @@ namespace Runtime.Dialogue.Editor
                         labels = entry.labels.ToList();
                     }
                 }
+#endif
 
                 containerItems.Add(new ContainerItem
                 {
@@ -447,6 +451,7 @@ namespace Runtime.Dialogue.Editor
         // --- ラベル編集コンテキストメニュー ---
         private void ShowLabelMenu(ContainerItem item)
         {
+#if DIALOGUE_ADDRESSABLES
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null) return;
 
@@ -474,10 +479,12 @@ namespace Runtime.Dialogue.Editor
             });
 
             menu.ShowAsContext();
+#endif
         }
 
         private void ShowAddLabelDialog(ContainerItem item)
         {
+#if DIALOGUE_ADDRESSABLES
             string newLabel = EditorInputDialog.Show("ラベルの追加", "新しいラベル名を入力してください (例: TownA, Chapter1, Minigame):", "");
             if (!string.IsNullOrEmpty(newLabel))
             {
@@ -495,10 +502,12 @@ namespace Runtime.Dialogue.Editor
                     }
                 }
             }
+#endif
         }
 
         private void MakeAssetAddressable(ContainerItem item)
         {
+#if DIALOGUE_ADDRESSABLES
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
@@ -518,6 +527,9 @@ namespace Runtime.Dialogue.Editor
                 RefreshContainerList();
                 Debug.Log($"[DialogueContainerWindow] '{item.assetName}' を Addressables に登録しました");
             }
+#else
+            EditorUtility.DisplayDialog("未導入", "Addressables パッケージが導入されていません。", "OK");
+#endif
         }
     }
 
