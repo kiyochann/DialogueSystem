@@ -1,25 +1,10 @@
 {
-  "name": "com.kiyochann.dialoguesystem",
-  "version": "1.2.0",
-  "displayName": "Dialogue System",
-  "description": "A modular, node-based dialogue system for Unity with plugin support (portraits, audio, branching, commands, localization, custom fonts).",
-  "unity": "6000.0",
-  "documentationUrl": "https://github.com/kiyochann/DialogueSystem",
-  "changelogUrl": "https://github.com/kiyochann/DialogueSystem/blob/main/CHANGELOG.md",
-  "author": {
-    "name": "kiyochann",
-    "url": "https://github.com/kiyochann"
-  },
-  "keywords": [
-    "dialogue",
-    "conversation",
-    "narrative",
-    "rpg",
-    "visual-novel",
-    "unity"
-  ],
-  "dependencies": {
-    "com.unity.ugui": "2.0.0",
-    "com.unity.inputsystem": "1.19.0"
-  }
+    "name": "com.dialoguesystem.core",
+    "version": "1.0.0",
+    "displayName": "Dialogue System",
+    "description": "Modular Dialogue System for Unity with optional Addressables, Input System, and URP integration.",
+    "unity": "2022.3",
+    "dependencies": {
+        "com.unity.ugui": "2.0.0"
+    }
 }
