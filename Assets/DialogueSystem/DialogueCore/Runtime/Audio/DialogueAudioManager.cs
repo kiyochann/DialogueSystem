@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Runtime.Dialogue.Core;
 
 namespace Runtime.Dialogue.Audio
 {
@@ -60,6 +61,21 @@ namespace Runtime.Dialogue.Audio
             {
                 Destroy(gameObject);
             }
+        }
+
+        private void OnEnable()
+        {
+            DialogueAudioEvents.OnPlaySERequested += HandlePlaySERequested;
+        }
+
+        private void OnDisable()
+        {
+            DialogueAudioEvents.OnPlaySERequested -= HandlePlaySERequested;
+        }
+
+        private void HandlePlaySERequested(string seKey)
+        {
+            PlaySE(seKey);
         }
 
         private void EnsureAudioSources()

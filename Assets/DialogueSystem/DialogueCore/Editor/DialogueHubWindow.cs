@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 using UnityEditor;
 using Runtime.Dialogue.Editor;
-using Runtime.Dialogue.Plugins.Localization.Editor;
 
 namespace DialogueSystem.Editor
 {
@@ -59,7 +58,7 @@ namespace DialogueSystem.Editor
                 "🌐 Localization Manager",
                 "日英・多言語辞書（TextTable）の編集、CSVインポート/エクスポートを行います。\n翻訳データの管理やチェックを効率化します。",
                 "Open Localization Manager",
-                () => DialogueLocalizationWindow.OpenWindow()
+                () => EditorApplication.ExecuteMenuItem("Tools/Dialogue/Localization Manager")
             );
 
             // 4. フラグ・進行状況管理

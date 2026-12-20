@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
-using Runtime.Dialogue.Audio;
+using Runtime.Dialogue.Core;
 using Runtime.Dialogue.Logic;
 
 namespace Runtime.Dialogue
@@ -100,7 +100,7 @@ namespace Runtime.Dialogue
             if (dialogueView != null && dialogueView.IsShowingChoices) return;
 
             // 会話送りSE再生
-            DialogueAudioManager.Instance?.PlaySE(nextPageSEKey);
+            DialogueAudioEvents.RequestPlaySE(nextPageSEKey);
 
             // DialogueManagerへ進行通知
             DialogueManager.Instance?.HandleAdvanceInput();

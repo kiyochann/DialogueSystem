@@ -7,7 +7,6 @@ using UnityEngine.UI;
 using TMPro;
 using Runtime.Dialogue.Core;
 using Runtime.Dialogue.Logic;
-using Runtime.Dialogue.Audio; // 👈 追加: SE再生用の参照
 
 namespace Runtime.Dialogue.Branching
 {
@@ -85,7 +84,7 @@ namespace Runtime.Dialogue.Branching
                     btn.onClick.AddListener(() =>
                     {
                         // 💡 修正箇所: クリック時にSE（決定音）を鳴らす処理を追加
-                        DialogueAudioManager.Instance?.PlaySE(defaultSEKey);
+                        DialogueAudioEvents.RequestPlaySE(defaultSEKey);
 
                         if (currentUIInstance != null) Destroy(currentUIInstance);
                         onBranchDecided?.Invoke(choice.targetNodeID);

@@ -239,7 +239,7 @@ namespace Runtime.Dialogue.Branching
         {
             if (playSE && !string.IsNullOrEmpty(cursorSEKey))
             {
-                DialogueAudioManager.Instance?.PlaySE(cursorSEKey);
+                DialogueAudioEvents.RequestPlaySE(cursorSEKey);
             }
 
             for (int i = 0; i < activeButtons.Count; i++)
@@ -284,7 +284,7 @@ namespace Runtime.Dialogue.Branching
 
             if (!string.IsNullOrEmpty(submitSEKey))
             {
-                DialogueAudioManager.Instance?.PlaySE(submitSEKey);
+                DialogueAudioEvents.RequestPlaySE(submitSEKey);
             }
 
             string nextNodeID = currentChoices[index].targetNodeID;

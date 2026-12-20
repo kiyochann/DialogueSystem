@@ -2,7 +2,6 @@ using Runtime.Dialogue;
 using Runtime.Dialogue.Core;
 using Runtime.Dialogue.Editor;
 using Runtime.Dialogue.Plugins.Localization;
-using Runtime.Dialogue.Plugins.Localization.Editor;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -226,7 +225,7 @@ namespace DialogueSystem.Editor
             {
                 GenericMenu menu = new GenericMenu();
                 menu.AddItem(new GUIContent("Container Manager"), false, () => DialogueContainerWindow.OpenWindow());
-                menu.AddItem(new GUIContent("Localization Window"), false, () => DialogueLocalizationWindow.OpenWindow());
+                menu.AddItem(new GUIContent("Localization Window"), false, () => EditorApplication.ExecuteMenuItem("Tools/Dialogue/Localization Manager"));
                 menu.AddItem(new GUIContent("Flag Manager"), false, () => FlagManagerWindow.ShowWindow());
                 menu.AddItem(new GUIContent("Handler Info"), false, () => HandlerInfoWindow.ShowWindow());
                 menu.AddItem(new GUIContent("Portrait Command Builder"), false, () => PortraitCommandBuilderWindow.ShowWindow());
